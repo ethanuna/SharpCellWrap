@@ -1,23 +1,55 @@
-"""无头 PyVista 多视角 Set-of-Mark (SoM) 开口可视化渲染器。"""
+"""无头 PyVista 多视角 Set-of-Mark (SoM) 开口可视化渲染器（全中文工业级三点照明规范版）。"""
 
 from __future__ import annotations
 
 import argparse
 import json
 import os
+from pathlib import Path
 import numpy as np
 
-# 色盲安全高对比色板（Okabe-Ito 扩展）
+# 色盲安全高对比色板（Okabe-Ito 扩展，中文色名）
 SOM_PALETTE = [
-    ("#d55e00", "Vermilion"),
-    ("#0072b2", "Blue"),
-    ("#009e73", "BluishGreen"),
-    ("#cc79a7", "ReddishPurple"),
-    ("#e69f00", "Orange"),
-    ("#56b4e9", "SkyBlue"),
-    ("#f0e442", "Yellow"),
-    ("#332288", "Indigo"),
+    ("#d55e00", "朱红"),
+    ("#0072b2", "湛蓝"),
+    ("#009e73", "青绿"),
+    ("#cc79a7", "紫红"),
+    ("#e69f00", "暖橙"),
+    ("#56b4e9", "天蓝"),
+    ("#f0e442", "明黄"),
+    ("#332288", "靛蓝"),
 ]
+
+
+def _load_cjk_font(size: int, bold: bool = False):
+    from PIL import ImageFont
+
+    win_fonts = Path(r"C:\Windows\Fonts")
+    candidates = (
+        [
+            win_fonts / "Noto Sans SC Bold (TrueType).otf",
+            win_fonts / "msyhbd.ttc",
+            win_fonts / "simhei.ttf",
+            Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"),
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+        ]
+        if bold
+        else [
+            win_fonts / "Noto Sans SC Medium (TrueType).otf",
+            win_fonts / "Noto Sans SC (TrueType).otf",
+            win_fonts / "msyh.ttc",
+            win_fonts / "simhei.ttf",
+            Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        ]
+    )
+    for p in candidates:
+        if p.exists():
+            try:
+                return ImageFont.truetype(str(p), size)
+            except Exception:
+                continue
+    return ImageFont.load_default()
 
 
 def extract_opening_face_masks(wrapped_stl: str, dirty_stl: str, openings: list[dict], min_dist_rel: float = 0.002):
@@ -95,10 +127,29 @@ def extract_opening_face_masks(wrapped_stl: str, dirty_stl: str, openings: list[
     return verts, faces, op_map
 
 
-def render_som_multiview(wrapped_stl: str, dirty_stl: str, openings: list[dict], out_png: str, title: str = ""):
-    """渲染四视角 Set-of-Mark 合成图（符合图示与视觉证据规范）。"""
+def _setup_studio_lights(pl) -> None:
     import pyvista as pv
-    from PIL import Image, ImageDraw, ImageFont
+
+    pl.remove_all_lights()
+    key = pv.Light(light_type="camera light", color="white", intensity=0.92)
+    key.set_direction_angle(32, 28)
+    fill = pv.Light(light_type="camera light", color="#e0f2fe", intensity=0.48)
+    fill.set_direction_angle(-18, -52)
+    rim = pv.Light(light_type="camera light", color="#f1f5f9", intensity=0.42)
+    rim.set_direction_angle(40, 145)
+    pl.add_light(key)
+    pl.add_light(fill)
+    pl.add_light(rim)
+    try:
+        pl.enable_anti_aliasing("msaa")
+    except Exception:
+        pass
+
+
+def render_som_multiview(wrapped_stl: str, dirty_stl: str, openings: list[dict], out_png: str, title: str = ""):
+    """渲染全中文工业级四视角 Set-of-Mark（SoM）开口视觉标注图。"""
+    import pyvista as pv
+    from PIL import Image, ImageDraw
 
     pv.OFF_SCREEN = True
     verts, faces, op_map = extract_opening_face_masks(wrapped_stl, dirty_stl, openings)
@@ -108,13 +159,13 @@ def render_som_multiview(wrapped_stl: str, dirty_stl: str, openings: list[dict],
     bounds = base_mesh.bounds
     center = np.array([(bounds[0] + bounds[1]) * 0.5, (bounds[2] + bounds[3]) * 0.5, (bounds[4] + bounds[5]) * 0.5])
     diag = float(np.linalg.norm([bounds[1] - bounds[0], bounds[3] - bounds[2], bounds[5] - bounds[4]]))
-    dist = 1.95 * max(diag, 1e-3)
+    dist = 1.72 * max(diag, 1e-3)
 
     views = [
-        ("View 1: Isometric (+X, +Y, +Z)", center + np.array([1.0, 0.95, 0.75]) * (dist / np.sqrt(2.47)), (0, 0, 1)),
-        ("View 2: Opposite (-X, -Y, +Z)", center + np.array([-1.0, -0.95, 0.75]) * (dist / np.sqrt(2.47)), (0, 0, 1)),
-        ("View 3: Intake Side (+X, +0.35Y, -0.35Z)", center + np.array([1.0, 0.35, -0.35]) * (dist / np.sqrt(1.245)), (0, 0, 1)),
-        ("View 4: Underside (+X, -Y, -Z)", center + np.array([0.85, -0.85, -0.65]) * (dist / np.sqrt(1.8675)), (0, 0, 1)),
+        ("视角 1：前等轴测（+X, +Y, +Z）— 进气口与腔体全貌", center + np.array([1.0, 0.95, 0.72]) * (dist / np.sqrt(2.42)), (0, 0, 1)),
+        ("视角 2：背等轴测（-X, -Y, +Z）— 背面壁厚与支路开口", center + np.array([-1.0, -0.95, 0.72]) * (dist / np.sqrt(2.42)), (0, 0, 1)),
+        ("视角 3：进气侧视（+X, +0.35Y, -0.35Z）— 流道截面透视", center + np.array([1.0, 0.35, -0.35]) * (dist / np.sqrt(1.245)), (0, 0, 1)),
+        ("视角 4：底部仰视（+X, -Y, -Z）— 底部狭缝与出口朝向", center + np.array([0.85, -0.85, -0.65]) * (dist / np.sqrt(1.8675)), (0, 0, 1)),
     ]
 
     cap_meshes = []
@@ -129,21 +180,43 @@ def render_som_multiview(wrapped_stl: str, dirty_stl: str, openings: list[dict],
             sub_m = pv.PolyData(verts, sub_pv_f)
             cap_meshes.append((oid, sub_m, hex_col, op_map[oid]["centroid"], np.asarray(op["mean_normal"], dtype=np.float64)))
 
-    tile_w, tile_h = 680, 500
+    tile_w, tile_h = 720, 480
     tiles = []
-    for v_title, cam_pos, up_vec in views:
-        pl = pv.Plotter(off_screen=True, window_size=(tile_w, tile_h))
-        pl.set_background("white")
-        pl.add_mesh(base_mesh, color="#cbd5e1", opacity=0.30, show_edges=False, smooth_shading=False)
-        feat = base_mesh.extract_feature_edges(feature_angle=30.0, boundary_edges=False, non_manifold_edges=False)
+    for _, cam_pos, up_vec in views:
+        pl = pv.Plotter(off_screen=True, window_size=(tile_w, tile_h), lighting="none")
+        pl.set_background("#f8fafc")
+        _setup_studio_lights(pl)
+        # 宿主半透明立体壳 + 细腻浅灰三角线框 + 深灰尖锐折边
+        pl.add_mesh(
+            base_mesh,
+            color="#cbd5e1",
+            opacity=0.28,
+            show_edges=True,
+            edge_color="#94a3b8",
+            line_width=0.35,
+            diffuse=0.72,
+            specular=0.28,
+            specular_power=24,
+        )
+        feat = base_mesh.extract_feature_edges(feature_angle=28.0, boundary_edges=False, non_manifold_edges=False)
         if feat.n_cells > 0:
-            pl.add_mesh(feat, color="#475569", line_width=1.4)
+            pl.add_mesh(feat, color="#334155", line_width=1.6)
 
         pts_lbl = []
         txt_lbl = []
         for oid, sub_m, hex_col, ctr, nrm in cap_meshes:
-            pl.add_mesh(sub_m, color=hex_col, opacity=1.0, ambient=0.45, diffuse=0.55, show_edges=True, edge_color="#0f172a", line_width=0.8)
-            pts_lbl.append(ctr + nrm * (0.045 * diag))
+            pl.add_mesh(
+                sub_m,
+                color=hex_col,
+                opacity=0.96,
+                ambient=0.32,
+                diffuse=0.72,
+                specular=0.22,
+                show_edges=True,
+                edge_color="#0f172a",
+                line_width=0.9,
+            )
+            pts_lbl.append(ctr + nrm * (0.048 * diag))
             txt_lbl.append(oid)
 
         if pts_lbl:
@@ -153,54 +226,69 @@ def render_som_multiview(wrapped_stl: str, dirty_stl: str, openings: list[dict],
                 font_size=16,
                 bold=True,
                 text_color="white",
-                shape_color="#111827",
-                shape_opacity=0.88,
+                shape_color="#0f172a",
+                shape_opacity=0.90,
                 point_size=5,
-                point_color="black",
+                point_color="#0f172a",
                 always_visible=True,
             )
         pl.add_axes(line_width=3, labels_off=False)
-        pl.add_text(v_title, position="upper_left", font_size=10, color="black")
         pl.camera_position = [cam_pos.tolist(), center.tolist(), list(up_vec)]
         img = pl.screenshot(return_img=True)
         pl.close()
         tiles.append(Image.fromarray(img))
 
-    header_h = 42
-    footer_h = 32 + 24 * max(1, len(legend_entries))
-    canvas = Image.new("RGB", (tile_w * 2, header_h + tile_h * 2 + footer_h), (255, 255, 255))
+    header_h = 50
+    sub_h = 34
+    pad = 12
+    footer_h = 44 + 28 * ((len(legend_entries) + 1) // 2) + 28
+    canvas_w = pad * 3 + tile_w * 2
+    canvas_h = header_h + pad * 3 + (sub_h + tile_h) * 2 + footer_h
+    canvas = Image.new("RGB", (canvas_w, canvas_h), (255, 255, 255))
     draw = ImageDraw.Draw(canvas)
-    try:
-        font_hdr = ImageFont.truetype("arialbd.ttf", 18)
-        font_leg = ImageFont.truetype("arial.ttf", 15)
-    except Exception:
-        font_hdr = ImageFont.load_default()
-        font_leg = ImageFont.load_default()
 
-    hdr_text = title or f"SharpCellWrap Multi-View Set-of-Mark (SoM) - {len(openings)} Candidate Openings"
-    draw.rectangle([0, 0, tile_w * 2, header_h], fill=(30, 41, 59))
-    draw.text((14, 10), hdr_text, fill=(255, 255, 255), font=font_hdr)
+    font_hdr = _load_cjk_font(20, bold=True)
+    font_sub = _load_cjk_font(15, bold=True)
+    font_leg_hdr = _load_cjk_font(15, bold=True)
+    font_leg = _load_cjk_font(14, bold=False)
 
-    canvas.paste(tiles[0], (0, header_h))
-    canvas.paste(tiles[1], (tile_w, header_h))
-    canvas.paste(tiles[2], (0, header_h + tile_h))
-    canvas.paste(tiles[3], (tile_w, header_h + tile_h))
+    hdr_text = title or f"SharpCellWrap 四视角 Set-of-Mark（SoM）多开口视觉标注图（共 {len(openings)} 个候选补洞）"
+    draw.rectangle([0, 0, canvas_w, header_h], fill=(15, 23, 42))
+    draw.text((18, 12), hdr_text, fill=(255, 255, 255), font=font_hdr)
 
-    draw.line([(tile_w, header_h), (tile_w, header_h + tile_h * 2)], fill=(203, 213, 225), width=2)
-    draw.line([(0, header_h + tile_h), (tile_w * 2, header_h + tile_h)], fill=(203, 213, 225), width=2)
+    positions = [
+        (pad, header_h + pad),
+        (pad * 2 + tile_w, header_h + pad),
+        (pad, header_h + pad * 2 + sub_h + tile_h),
+        (pad * 2 + tile_w, header_h + pad * 2 + sub_h + tile_h),
+    ]
+    for idx, (vx, vy) in enumerate(positions):
+        draw.rectangle([vx, vy, vx + tile_w, vy + sub_h], fill=(241, 245, 249), outline=(203, 213, 225), width=1)
+        draw.text((vx + 12, vy + 7), views[idx][0], fill=(15, 23, 42), font=font_sub)
+        canvas.paste(tiles[idx], (vx, vy + sub_h))
+        draw.rectangle([vx, vy, vx + tile_w, vy + sub_h + tile_h], outline=(203, 213, 225), width=1)
 
-    y0 = header_h + tile_h * 2 + 8
-    draw.text((14, y0), "Opening Legend (Color -> opening_id | area% | planarity | mean_normal):", fill=(15, 23, 42), font=font_leg)
-    y0 += 24
-    for oid, hex_col, col_name, apct, plan, nrm in legend_entries:
-        rgb = tuple(int(hex_col[i:i + 2], 16) for i in (1, 3, 5))
-        draw.rectangle([18, y0 + 2, 40, y0 + 18], fill=rgb, outline=(0, 0, 0))
-        lbl = f"{oid} ({col_name}): area={apct:.2f}% | planarity={plan:.3f} | normal=[{nrm[0]:+.2f}, {nrm[1]:+.2f}, {nrm[2]:+.2f}]"
-        draw.text((48, y0 + 1), lbl, fill=(30, 41, 59), font=font_leg)
-        y0 += 23
+    y0 = header_h + pad * 3 + (sub_h + tile_h) * 2
+    draw.rectangle([pad, y0, canvas_w - pad, canvas_h - pad], fill=(248, 250, 252), outline=(203, 213, 225), width=1)
+    draw.text(
+        (pad + 14, y0 + 10),
+        "候选开口色标图例（颜色 → 补洞编号｜面积占比｜平面度｜平均法向）｜ 宿主半透明网格叠加尖锐折边与三角线框",
+        fill=(15, 23, 42),
+        font=font_leg_hdr,
+    )
+    col_x = [pad + 18, pad + 18 + (canvas_w - 2 * pad) // 2]
+    for i, (oid, hex_col, col_name, apct, plan, nrm) in enumerate(legend_entries):
+        rx = col_x[i % 2]
+        ry = y0 + 40 + (i // 2) * 28
+        rgb = tuple(int(hex_col[j:j + 2], 16) for j in (1, 3, 5))
+        draw.rectangle([rx, ry + 3, rx + 20, ry + 19], fill=rgb, outline=(15, 23, 42), width=1)
+        lbl = f"{oid}（{col_name}）：面积占比 {apct:.2f}% ｜ 平面度 {plan:.3f} ｜ 平均法向 [{nrm[0]:+.2f}, {nrm[1]:+.2f}, {nrm[2]:+.2f}]"
+        draw.text((rx + 28, ry), lbl, fill=(30, 41, 59), font=font_leg)
 
     os.makedirs(os.path.dirname(os.path.abspath(out_png)), exist_ok=True)
-    canvas.save(out_png, optimize=True)
+    canvas.save(out_png, format="PNG", optimize=True)
+    if Path(out_png).stat().st_size > 780 * 1024:
+        canvas.convert("P", palette=Image.ADAPTIVE, colors=256).save(out_png, format="PNG", optimize=True)
     return out_png, legend_entries
 
 

@@ -63,7 +63,13 @@ def main() -> int:
                 wrapped_stl = mambo_root / c["wrapped_stl"]
                 dirty_stl = mambo_root / "outputs" / "03_semantic_gating_agent" / cid / "dirty.stl"
                 asset_png = REPO_ROOT / "docs" / "research" / "wrapper_controls" / "assets" / "a5_s24_openings_som_4view.png"
-                render_som_multiview(str(wrapped_stl), str(dirty_stl), c["openings"], str(asset_png), "A5_S24 Curved Intake: Multi-View Set-of-Mark (SoM)")
+                render_som_multiview(
+                    str(wrapped_stl),
+                    str(dirty_stl),
+                    c["openings"],
+                    str(asset_png),
+                    "A5_S24 弯曲进气道：四视角 Set-of-Mark（SoM）多开口视觉标注与宿主几何透视图",
+                )
                 print(f"[FIG] Rendered {asset_png.relative_to(REPO_ROOT)} ({asset_png.stat().st_size // 1024} KB)", flush=True)
 
         if c["track"] == "A_semantic_disambiguation":
