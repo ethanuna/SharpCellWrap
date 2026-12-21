@@ -1,0 +1,24 @@
+[project]
+name = "sharpcellwrap"
+version = "1.1.0"
+description = "Zero-Copyleft MIT Constructive Feature-Preserving Watertight Surface Wrapper"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+verify = [
+    "pymeshlab>=2023.12",
+    "pyvista>=0.43",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+    "pillow>=10.0",
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["python"]
+testpaths = ["tests/oracle", "tests/python"]
