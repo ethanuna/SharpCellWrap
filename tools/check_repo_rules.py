@@ -40,8 +40,10 @@ FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 BOLD_RE = re.compile(r"(?<!\\)(?:\*\*[^*\n]+\*\*|__[^_\n]+__|</?(?:b|strong)\b)", re.I)
 DATE_OR_VER_RE = re.compile(
-    r"(?:19|20)\d{2}(?:\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{1,2}|年(?:\s*\d{1,2}月)?)|文档(?:版本|版次)\s*[:：]"
+    r"(?:19|20)\d{2}(?:\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{1,2}|\s*年(?:\s*\d{1,2}\s*月)?)|文档(?:版本|版次)\s*[:：]|\bV\d+\.\d+\b"
 )
+PROGRESS_LOG_RE = re.compile(r"本轮已完成|下个版本|下一版|待实测|待补充")
+BARE_DRIVE_RE = re.compile(r"(?<![A-Za-z0-9_])[A-Z]:(?![A-Za-z0-9_\\/:])")
 MANUAL_SEC_NUM_RE = re.compile(r"^(?:\d+(?:\.\d+)*[.、]\s+|第[一二三四五六七八九十\d]+[章节步]\s*)")
 TODO_HEADING_RE = re.compile(r"待办|未办|TODO|to-?do", re.I)
 LOCAL_ABS_PATH_RE = re.compile(
@@ -188,8 +190,10 @@ def check_markdown_files(issues: list[Issue]) -> set[Path]:
                 issues.append(Issue("doc", rel, idx, "长期文档正文禁止使用加粗标记 (** / __ / <b>)"))
             if DATE_OR_VER_RE.search(prose):
                 issues.append(Issue("doc", rel, idx, "长期文档禁止出现具体日期或文档版本号"))
-            if LOCAL_ABS_PATH_RE.search(line):
-                issues.append(Issue("doc", rel, idx, "长期文档禁止出现本机绝对路径"))
+            if not rel.startswith("docs/common/") and PROGRESS_LOG_RE.search(prose):
+                issues.append(Issue("doc", rel, idx, "长期文档禁止出现阶段进度流水或待办占位措辞"))
+            if LOCAL_ABS_PATH_RE.search(line) or BARE_DRIVE_RE.search(line):
+                issues.append(Issue("doc", rel, idx, "长期文档禁止出现本机绝对路径或裸盘符"))
 
             # 私有数据词汇检查（通用规范说明文档自身免检规则举例句）
             if not rel.startswith("docs/common/"):

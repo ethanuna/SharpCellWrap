@@ -2,7 +2,7 @@
 
 ## 研究问题
 
-对齐 2026 年 NVIDIA PhysicsNeMo（DoMINO / AeroZoo v1.3 / HiLiftAeroML）表面网格字段与单位契约，在 GitHub Actions `ubuntu-latest` 无头 CI 中打通真实 OpenFOAM `surfaceCheck` 与 `snappyHexMesh` + `checkMesh` 校验闭环，并选定跨平台 C++17 零拷贝 NumPy 绑定方案。
+对齐 NVIDIA PhysicsNeMo（DoMINO / AeroZoo v1.3 / HiLiftAeroML）表面网格字段与单位契约，在 GitHub Actions `ubuntu-latest` 无头 CI 中打通真实 OpenFOAM `surfaceCheck` 与 `snappyHexMesh` + `checkMesh` 校验闭环，并选定跨平台 C++17 零拷贝 NumPy 绑定方案。
 
 ## 需求对应
 
