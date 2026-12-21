@@ -1,0 +1,35 @@
+---
+# SharpCellWrap 长期代码格式化配置。
+# 沿用 FastMesh 代码风格，配合 docs/common/代码与命名规范.md 的头文件包含顺序规则。
+Language: Cpp
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 0
+PointerAlignment: Left
+DerivePointerAlignment: false
+BreakBeforeBraces: Attach
+NamespaceIndentation: None
+FixNamespaceComments: false
+SpacesBeforeTrailingComments: 2
+ReflowComments: false
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  # windows.h 必须早于依赖它的 Win32 头文件。
+  - Regex: '^<[Ww]indows\.h>'
+    Priority: 0
+  # 第三方库头按库前缀或扩展名归入第 2 组，排在标准库之后、项目头之前。
+  - Regex: '^["<](geogram/|Eigen/|igl/|embree4/|nanobind/|catch2/|nlohmann/|verdict\.h)'
+    Priority: 2
+  # OCCT 头文件形如 <Xxx.hxx>。
+  - Regex: '\.hxx>$'
+    Priority: 2
+  # C/C++ 标准库 <...> 归入第 1 组。
+  - Regex: '^<'
+    Priority: 1
+  # 项目内部头文件 "..." 归入第 3 组。
+  - Regex: '^"'
+    Priority: 3
+...

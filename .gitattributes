@@ -1,0 +1,14 @@
+# 文本源码与文档统一使用 LF 换行，保证跨平台一致与补丁干净
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 几何夹具、可视化产物与数据文件按二进制处理，避免 CRLF 归一造成逐字节或 SHA-256 漂移
+*.stl binary
+*.step binary
+*.stp binary
+*.vtp binary
+*.png binary
+*.svg binary
+*.fids binary
+*.scwmap binary

@@ -1,0 +1,79 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "windows-ninja",
+      "displayName": "Windows Ninja Multi-Config",
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build/windows-ninja",
+      "cacheVariables": {
+        "SCW_BUILD_TESTS": "ON",
+        "SCW_BUILD_PYTHON": "OFF",
+        "SCW_BUILD_STEP_TOOL": "OFF",
+        "CMAKE_PREFIX_PATH": "$env{VCPKG_ROOT}/installed/x64-windows"
+      }
+    },
+    {
+      "name": "windows-ninja-python",
+      "displayName": "Windows Ninja Multi-Config with nanobind Python Module",
+      "inherits": "windows-ninja",
+      "binaryDir": "${sourceDir}/build/windows-ninja-python",
+      "cacheVariables": {
+        "SCW_BUILD_PYTHON": "ON"
+      }
+    },
+    {
+      "name": "linux-ninja-release",
+      "displayName": "Linux Ninja Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/linux-ninja-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "SCW_BUILD_TESTS": "ON",
+        "SCW_BUILD_PYTHON": "OFF",
+        "SCW_BUILD_STEP_TOOL": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-ninja-debug",
+      "configurePreset": "windows-ninja",
+      "configuration": "Debug"
+    },
+    {
+      "name": "windows-ninja-release",
+      "configurePreset": "windows-ninja",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-ninja-python-release",
+      "configurePreset": "windows-ninja-python",
+      "configuration": "Release"
+    },
+    {
+      "name": "linux-ninja-release",
+      "configurePreset": "linux-ninja-release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "windows-ninja-release",
+      "configurePreset": "windows-ninja",
+      "configuration": "Release",
+      "environment": {
+        "PATH": "$env{VCPKG_ROOT}/installed/x64-windows/bin;$env{VCPKG_ROOT}/installed/x64-windows/debug/bin;$penv{PATH}"
+      },
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-ninja-release",
+      "configurePreset": "linux-ninja-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

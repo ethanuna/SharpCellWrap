@@ -1,0 +1,36 @@
+# 构建与本地工具缓存
+build/
+build_*/
+out/
+cmake-build-*/
+.vs/
+.vscode/
+.idea/
+.cache/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+wheelhouse/
+
+# 本地编译产物与共享库
+*.exe
+*.dll
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.obj
+*.o
+*.a
+*.so
+*.pyd
+*.dylib
+
+# 运行期与实验临时数据（派生网格、大体积输出、任务足迹一律留在仓库外 artifacts/）
+artifacts/
+data/
+tmp/
+*.log
+*.tmp
