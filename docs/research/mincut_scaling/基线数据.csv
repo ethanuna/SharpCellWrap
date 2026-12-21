@@ -1,0 +1,3 @@
+case_id,input_tris,delaunay_tets,nodes_contracted,nodes_solved,pdinic_wall_median_s,pdinic_wall_min_s,pdinic_wall_max_s,pdinic_mc_median_s,pdinic_rss_mb,dinic_wall_median_s,dinic_mc_median_s,dinic_rss_mb,hlpp_wall_median_s,hlpp_mc_median_s,hlpp_rss_mb,speedup_vs_dinic_mc_x,speedup_vs_hlpp_mc_x
+HiLift_CRMHL_668k,668944,2415920,632633,1783287,17.626,16.635,19.466,1.362,1002.5,18.09,1.792,1169.3,29.623,12.85,1000.0,1.32,9.43
+HiLift_CRMHL_1M_stress,1051121,3544268,938530,2605738,32.673,30.99,34.827,1.892,1474.6,40.044,3.249,1723.2,63.887,26.466,1473.2,1.72,13.99

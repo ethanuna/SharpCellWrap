@@ -1,0 +1,7 @@
+case_id,dataset,license,unit,input_tris,output_tris,named_groups,core_wall_median_s,full_export_wall_s,s3_mincut_s,peak_rss_mb,strict_pass,self_intersect_faces,bc_area_acc_pct,baffle_leak,vtp_valid,openfoam_valid,sliver_lt1_before,sliver_lt1_after
+AeroZoo_v13_case16,nvidia/AeroZoo v1.3,CC BY 4.0,m,264914,269414,3,9.58,9.58,0.4196,369.6,True,0,100.0,0,True,True,188,17
+AeroZoo_v13_case10,nvidia/AeroZoo v1.3,CC BY 4.0,m,380077,379932,3,12.068,12.068,0.6683,515.4,True,0,100.0,0,True,True,325,24
+HiLift_CRMHL_STEP_occt,nvidia/HiLiftAeroML (STEP via isolated OCCT),CC BY 4.0,in,58684,80090,8,3.564,3.564,0.1048,133.6,True,0,99.84,0,True,True,1211,699
+HiLift_CRMHL_668k,nvidia/HiLiftAeroML,CC BY 4.0,in,668944,687948,19,17.626,27.616,1.4033,1001.8,True,0,100.0,0,True,True,397,208
+HiLift_CRMHL_1M_stress,nvidia/HiLiftAeroML (1.05M stress),CC BY 4.0,in,1051121,1099134,19,32.673,48.273,1.5038,1477.4,True,0,99.99,0,True,True,1703,1251
+DrivAerML_753k_aux,DrivAerML (eval-only aux),CC BY-SA 4.0,m,754009,819420,49,38.459,38.459,1.6914,1183.1,True,0,99.96,0,True,True,2011,1123

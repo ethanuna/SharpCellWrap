@@ -1,0 +1,58 @@
+{
+  "schema": "scw_corpus_index_v1",
+  "description": "Portable external public dataset inventory with SHA-256 verification and zero local drive paths.",
+  "env_vars": {
+    "AEROZOO_DIR": "Directory containing raw nvidia/AeroZoo tar archives (CC BY 4.0)",
+    "HILIFT_DIR": "Directory containing raw nvidia/HiLiftAeroML meshes/STEP (CC BY 4.0)",
+    "DRIVAERML_DIR": "Directory containing raw DrivAerML meshes (CC BY-SA 4.0, external eval only)",
+    "THINGI10K_RAW_DIR": "Directory containing Thingi10K raw meshes (metadata-cleared permissive subset only)",
+    "MAMBO_DIR": "Directory containing MAMBO public CAD benchmark meshes (CC BY 4.0 / Apache-2.0)"
+  },
+  "datasets": [
+    {
+      "id": "aerozoo_case10",
+      "env_var": "AEROZOO_DIR",
+      "relative_path": "case-0000000000000000010-eeaa3aad086e.tar",
+      "license": "CC BY 4.0",
+      "split": "acceptance",
+      "bytes": 105656320,
+      "sha256": "ec81adf091e00432f297f886a52f21a2d8e178c8a8aedc6e1ffafaa7fedba84d"
+    },
+    {
+      "id": "aerozoo_case16",
+      "env_var": "AEROZOO_DIR",
+      "relative_path": "case-0000000000000000016-bd8dcc7de4a2.tar",
+      "license": "CC BY 4.0",
+      "split": "acceptance",
+      "bytes": 76984320,
+      "sha256": "1b6965173c048505b3273873701c325d0b84adfe33d3c95c9f727cc10735b0aa"
+    },
+    {
+      "id": "hilift_lhc001_stl",
+      "env_var": "HILIFT_DIR",
+      "relative_path": "geo_LHC001_AoA_10/geo_LHC001_AoA_10.stl",
+      "license": "CC BY 4.0",
+      "split": "acceptance",
+      "bytes": 205550884,
+      "sha256": "ab0f59a9e20f792db86bc387ff67b672193b0804d875371bb12c6e2c4008e3ce"
+    },
+    {
+      "id": "hilift_lhc001_stp",
+      "env_var": "HILIFT_DIR",
+      "relative_path": "geo_LHC001_AoA_10/geo_LHC001_AoA_10.stp",
+      "license": "CC BY 4.0",
+      "split": "acceptance",
+      "bytes": 49636549,
+      "sha256": "69da8a0bc2eb8507840d51ae80a60db68f7525e583b47aee7f0be662ede2d50e"
+    },
+    {
+      "id": "drivaerml_run1_stl",
+      "env_var": "DRIVAERML_DIR",
+      "relative_path": "run_1/drivaer_1.stl",
+      "license": "CC BY-SA 4.0 (external eval only)",
+      "split": "acceptance",
+      "bytes": 142385186,
+      "sha256": "411e6651284a26fc94924106b833fd79febc6deba63922c929dd8acfc99720d2"
+    }
+  ]
+}

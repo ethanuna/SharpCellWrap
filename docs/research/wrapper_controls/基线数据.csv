@@ -1,0 +1,18 @@
+case_id,license,input_tris,output_tris,wall_median_s,peak_rss_mb,strict_pass,self_intersect_faces,hd_rms_pct,mean_scaled_jacobian,p05_min_ang_deg,sliver_lt1_before,sliver_lt1_after,sliver_lt5_pct,sharp_recall_pct,sharp_prec_pct,patch_exact_acc_pct,caps
+T1_open_hole_pwn,Public Domain,8468,9146,0.379,35.5,True,0,0.004,0.6131,4.62,15,10,5.489,,,,21
+T2_closed_self_intersect,CC BY,15172,16810,0.814,43.5,True,0,0.054,0.6594,16.41,44,18,0.303,,,,23
+T3_non_manifold,CC BY,11994,4996,0.312,28.4,True,0,0.04,0.3843,3.49,102,58,7.986,,,,38
+T4_non_oriented,CC BY,9800,15026,0.97,42.4,True,0,0.058,0.2757,0.56,1580,1092,21.476,,,,406
+T5_multi_comp_non_pwn,CC BY,17016,14664,0.928,49.3,True,0,0.226,0.1426,1.15,707,427,57.767,,,,233
+T6_degenerate_heavy,CC BY,13264,20748,0.963,48.5,True,0,0.026,0.3397,1.35,1021,862,16.797,,,,240
+T7_all_defects_torture,CC BY,25841,74806,3.516,115.4,True,0,0.046,0.4918,3.04,2438,1316,7.729,,,,3719
+T8_large_dirty,CC BY,214324,293596,7.442,401.5,True,0,0.011,0.5904,11.19,1296,1129,1.666,,,,670
+M1_mambo_M7_dirty,CC BY 4.0,7938,10290,0.807,35.9,True,0,0.02,0.252,1.49,267,251,35.986,98.4,95.2,99.08,38
+M2_mambo_hb2_dirty,Apache-2.0,12595,12550,0.653,37.5,True,0,0.0,0.6671,26.64,0,0,0.255,100.0,100.0,99.83,2
+A1_S27_standard_ports,CC BY 4.0,2260,2458,0.216,23.1,True,0,0.0,0.1777,2.1,0,0,38.161,99.3,98.9,,3
+A2_S38_planar_trap,CC BY 4.0,968,978,0.169,21.3,True,0,0.0,0.1227,1.12,27,27,68.507,97.5,95.2,,3
+A3_S6_sealed_aero,CC BY 4.0,2935,5030,0.551,27.1,True,0,0.119,0.1194,1.65,90,60,65.865,96.7,84.8,,19
+A4_S27_implicit_valve,CC BY 4.0,2129,2458,0.207,23.2,True,0,0.0,0.1777,2.1,0,0,38.161,99.3,98.9,,4
+A5_S24_curved_intake,CC BY 4.0,1304,1408,0.233,22.1,True,0,3.865,0.1849,2.81,0,0,25.142,79.9,94.9,,4
+A6_M9_symmetry_cfd,CC BY 4.0,12898,12408,0.744,41.8,True,0,0.678,0.3458,5.32,9,4,2.112,63.2,53.0,,36
+A7_M8_adversarial_gate,CC BY 4.0,12050,13568,0.594,42.2,True,0,0.002,0.4072,1.75,1,1,30.366,97.7,81.1,,10
