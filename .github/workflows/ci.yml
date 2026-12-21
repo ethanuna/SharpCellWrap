@@ -285,6 +285,8 @@ jobs:
     name: Windows MSVC /fp:precise Release + nanobind + Catch2
     runs-on: windows-latest
     needs: repo-rules-audit
+    env:
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
 

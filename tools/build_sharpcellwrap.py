@@ -86,6 +86,10 @@ def run_cmd(cmd: list[str], env: dict[str, str], cwd: Path) -> None:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="SharpCellWrap 构建与全量回归测试驱动")
     parser.add_argument("--config", choices=["Release", "RelWithDebInfo", "Debug"], default="Release")
     parser.add_argument("--build-dir", type=Path, default=None, help="构建输出目录")

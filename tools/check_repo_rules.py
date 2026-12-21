@@ -352,6 +352,10 @@ def check_cpp_and_licenses(issues: list[Issue], build_dir: Path | None) -> None:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="SharpCellWrap 仓库规范、图示与许可证统一门禁")
     parser.add_argument("--strict", action="store_true", help="开启全部严格校验并在任一违例时返回非零退出码")
     parser.add_argument("--build-dir", type=Path, default=None, help="可选构建目录，附加审计 CMakeCache.txt")
