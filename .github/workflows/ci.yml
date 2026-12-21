@@ -141,15 +141,16 @@ jobs:
       - name: Run OpenFOAM surfaceCheck and snappyHexMesh + checkMesh smoke validation
         shell: bash
         run: |
-          # 注意：OpenFOAM etc/bashrc 含未绑定变量，source 前必须关闭 set -u
+          # 注意：GitHub Actions 默认 bash -e -o pipefail，OpenFOAM etc/bashrc 内部探测可选路径会返回非零，
+          # 必须在顶层关闭 -e/-u/pipefail 并清空位置参数后再 source，加载完成后恢复严格错误检查。
+          set +e
           set +u
-          for rc in /usr/lib/openfoam/openfoam*/etc/bashrc /opt/openfoam*/etc/bashrc; do
-            if [ -f "$rc" ]; then
-              source "$rc"
-              break
-            fi
-          done
+          set +o pipefail
+          set --
+          source /usr/lib/openfoam/openfoam2512/etc/bashrc
           set -e
+          set -o pipefail
+          which surfaceCheck blockMesh snappyHexMesh checkMesh
 
           cd of_case
           surfaceCheck "constant/triSurface/wrapped_openfoam.stl" | tee surface_check.log
@@ -294,10 +295,18 @@ jobs:
       - name: Install Python test dependencies
         run: python -m pip install --upgrade pip numpy pytest nanobind
 
-      - name: Install Eigen3, Embree 4, Catch2 via vcpkg
+      - name: Download official Apache-2.0 prebuilt Embree 4.5.0 Windows x64 binaries
         shell: pwsh
         run: |
-          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install eigen3:x64-windows embree:x64-windows catch2:x64-windows
+          New-Item -ItemType Directory -Force -Path "C:\deps\embree" | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/RenderKit/embree/releases/download/v4.5.0/embree-4.5.0.x64.windows.zip" -OutFile "C:\deps\embree.zip"
+          Expand-Archive -Path "C:\deps\embree.zip" -DestinationPath "C:\deps\embree" -Force
+          Get-ChildItem "C:\deps\embree\bin" | Select-Object Name
+
+      - name: Install Eigen3 and Catch2 via vcpkg
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install eigen3:x64-windows catch2:x64-windows
 
       - name: Configure, audit, build Release + nanobind & run CTest + pytest
         shell: cmd
@@ -307,6 +316,7 @@ jobs:
           set "VCPKG_ROOT=%VCPKG_INSTALLATION_ROOT%"
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ^
             -DCMAKE_TOOLCHAIN_FILE="%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake" ^
+            -DCMAKE_PREFIX_PATH="C:/deps/embree" ^
             -DGEOGRAM_WITH_TETGEN=OFF -DGEOGRAM_WITH_TRIANGLE=OFF -DGEOGRAM_WITH_VORPALINE=OFF ^
             -DSCW_BUILD_TESTS=ON -DSCW_BUILD_PYTHON=ON -DSCW_BUILD_STEP_TOOL=OFF ^
             -DPython_EXECUTABLE="%pythonLocation%\python.exe"
@@ -315,7 +325,7 @@ jobs:
           if errorlevel 1 exit /b 1
           cmake --build build -j
           if errorlevel 1 exit /b 1
-          set "PATH=%VCPKG_ROOT%\installed\x64-windows\bin;%PATH%"
+          set "PATH=C:\deps\embree\bin;%VCPKG_ROOT%\installed\x64-windows\bin;%PATH%"
           ctest --test-dir build --output-on-failure
           if errorlevel 1 exit /b 1
           python -m pytest "tests/python/test_python_api_and_kit.py" -v
