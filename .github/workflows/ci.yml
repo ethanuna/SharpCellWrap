@@ -1,0 +1,321 @@
+name: SharpCellWrap Dual-Platform CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  repo-rules-audit:
+    name: Repo Rules, Docs, Images & License Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run strict repository rules & license audit
+        run: python3 "tools/check_repo_rules.py" --strict
+
+  linux-build-and-test:
+    name: Linux GCC Release + nanobind + Catch2 + OpenFOAM Artifact
+    runs-on: ubuntu-latest
+    needs: repo-rules-audit
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system build dependencies (Zero GPL/AGPL/LGPL/NC)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build git \
+            libeigen3-dev libembree-dev libtbb-dev catch2 \
+            python3-dev python3-pip python3-numpy python3-pytest
+          python3 -m pip install --break-system-packages nanobind
+
+      - name: Configure & build Release + nanobind _core
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DGEOGRAM_WITH_TETGEN=OFF \
+            -DGEOGRAM_WITH_TRIANGLE=OFF \
+            -DGEOGRAM_WITH_VORPALINE=OFF \
+            -DSCW_BUILD_TESTS=ON \
+            -DSCW_BUILD_PYTHON=ON \
+            -DSCW_BUILD_STEP_TOOL=OFF \
+            -DPython_EXECUTABLE="$(which python3)"
+          python3 "tools/check_repo_rules.py" --strict --build-dir "build"
+          cmake --build build -j
+
+      - name: Run CTest (Catch2 + CLI --selftest)
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Run Python nanobind & Retention Gate tests
+        run: python3 -m pytest "tests/python/test_python_api_and_kit.py" -v
+
+      - name: Generate wrapped multi-solid OpenFOAM STL & VTP smoke artifact
+        run: |
+          mkdir -p ci_openfoam_case/constant/triSurface
+          python3 - <<'PY'
+          import struct, numpy as np
+          # Construct a dirty open cube with inverted normals & protruding baffle
+          divs = 4
+          verts, faces, pids = [], [], []
+          def add_face(axis, sign_val, pid, drop_hole):
+              base = len(verts)
+              for i in range(divs + 1):
+                  for j in range(divs + 1):
+                      u, v = -0.5 + i / divs, -0.5 + j / divs
+                      p = [0.0, 0.0, 0.0]
+                      p[axis] = sign_val * 0.5
+                      p[(axis + 1) % 3] = u
+                      p[(axis + 2) % 3] = v
+                      verts.append(p)
+              for i in range(divs):
+                  for j in range(divs):
+                      if drop_hole and 1 <= i <= 2 and 1 <= j <= 2:
+                          continue
+                      a = base + i * (divs + 1) + j
+                      b = base + (i + 1) * (divs + 1) + j
+                      c = base + (i + 1) * (divs + 1) + (j + 1)
+                      d = base + i * (divs + 1) + (j + 1)
+                      n = np.zeros(3); n[axis] = sign_val
+                      if np.dot(np.cross(np.array(verts[b]) - verts[a], np.array(verts[c]) - verts[a]), n) > 0:
+                          faces.extend([[a, b, c], [a, c, d]])
+                      else:
+                          faces.extend([[a, c, b], [a, d, c]])
+                      pids.extend([pid, pid])
+          for idx, (ax, sg, hole) in enumerate([(2,-1,False),(1,-1,False),(0,1,False),(1,1,False),(0,-1,False),(2,1,True)]):
+              add_face(ax, sg, idx, hole)
+          # Flip every 3rd face & add stray baffle (-1)
+          for i in range(0, len(faces), 3):
+              faces[i][1], faces[i][2] = faces[i][2], faces[i][1]
+          qb = len(verts)
+          verts.extend([[-0.9,-0.9,0.0],[0.9,-0.9,0.0],[0.9,0.9,0.0],[-0.9,0.9,0.0]])
+          faces.extend([[qb,qb+1,qb+2],[qb,qb+2,qb+3]])
+          pids.extend([-1,-1])
+          v32 = np.asarray(verts, dtype=np.float32)
+          f = np.asarray(faces, dtype=np.int32)
+          dt = np.dtype([("n","<3f4"),("v0","<3f4"),("v1","<3f4"),("v2","<3f4"),("attr","<u2")])
+          arr = np.zeros(len(f), dtype=dt)
+          arr["v0"], arr["v1"], arr["v2"] = v32[f[:,0]], v32[f[:,1]], v32[f[:,2]]
+          with open("ci_openfoam_case/dirty_in.stl", "wb") as fp:
+              fp.write(b"ci dirty cube".ljust(80, b"\x00"))
+              fp.write(struct.pack("<I", len(f)))
+              fp.write(arr.tobytes())
+          with open("ci_openfoam_case/dirty_in.fids", "w") as fp:
+              fp.write("\n".join(map(str, pids)) + "\n")
+          with open("ci_openfoam_case/names.scwmap", "w") as fp:
+              fp.write("0 wall_bottom\n1 wall_front\n2 outlet_x\n3 wall_back\n4 inlet_x\n5 wall_top\n")
+          PY
+          ./build/sharpcellwrap \
+            "ci_openfoam_case/dirty_in.stl" \
+            "ci_openfoam_case/wrapped.stl" \
+            --in-faceids "ci_openfoam_case/dirty_in.fids" \
+            --patch-names "ci_openfoam_case/names.scwmap" \
+            --out-caps "ci_openfoam_case/caps.json" \
+            --out-vtp "ci_openfoam_case/wrapped.vtp" \
+            --out-openfoam-stl "ci_openfoam_case/constant/triSurface/wrapped_openfoam.stl" \
+            --deterministic
+
+      - name: Upload OpenFOAM multi-solid STL for downstream solver verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: wrapped-openfoam-stl
+          path: ci_openfoam_case/constant/triSurface/wrapped_openfoam.stl
+
+  openfoam-headless-verify:
+    name: OpenFOAM Headless surfaceCheck + blockMesh + snappyHexMesh + checkMesh
+    runs-on: ubuntu-latest
+    needs: linux-build-and-test
+    container:
+      image: opencfd/openfoam-run:2512
+    steps:
+      - name: Download wrapped multi-solid STL artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: wrapped-openfoam-stl
+          path: of_case/constant/triSurface
+
+      - name: Run OpenFOAM surfaceCheck and snappyHexMesh + checkMesh smoke validation
+        shell: bash
+        run: |
+          # 注意：OpenFOAM etc/bashrc 含未绑定变量，source 前必须关闭 set -u
+          set +u
+          for rc in /usr/lib/openfoam/openfoam*/etc/bashrc /opt/openfoam*/etc/bashrc; do
+            if [ -f "$rc" ]; then
+              source "$rc"
+              break
+            fi
+          done
+          set -e
+
+          cd of_case
+          surfaceCheck "constant/triSurface/wrapped_openfoam.stl" | tee surface_check.log
+          # 严格解析日志：单连通部件、完全闭合（零开放边/零非流形边）、零非法三角形
+          grep -q "Number of unconnected parts : 1" surface_check.log
+          grep -q "Surface is closed\." surface_check.log
+          ! grep -E "Surface has [1-9]+ illegal triangles" surface_check.log
+          ! grep -q "Surface is not closed" surface_check.log
+
+          mkdir -p system
+          cat > system/controlDict <<'EOF'
+          FoamFile { version 2.0; format ascii; class dictionary; object controlDict; }
+          application snappyHexMesh;
+          startFrom startTime;
+          startTime 0;
+          stopAt endTime;
+          endTime 1;
+          deltaT 1;
+          writeControl timeStep;
+          writeInterval 1;
+          writeFormat ascii;
+          writePrecision 6;
+          EOF
+
+          cat > system/fvSchemes <<'EOF'
+          FoamFile { version 2.0; format ascii; class dictionary; object fvSchemes; }
+          ddtSchemes { default steadyState; }
+          gradSchemes { default Gauss linear; }
+          divSchemes { default none; }
+          laplacianSchemes { default Gauss linear corrected; }
+          interpolationSchemes { default linear; }
+          snGradSchemes { default corrected; }
+          EOF
+
+          cat > system/fvSolution <<'EOF'
+          FoamFile { version 2.0; format ascii; class dictionary; object fvSolution; }
+          EOF
+
+          cat > system/blockMeshDict <<'EOF'
+          FoamFile { version 2.0; format ascii; class dictionary; object blockMeshDict; }
+          scale 1;
+          vertices
+          (
+              (-2 -2 -2) ( 2 -2 -2) ( 2  2 -2) (-2  2 -2)
+              (-2 -2  2) ( 2 -2  2) ( 2  2  2) (-2  2  2)
+          );
+          blocks ( hex (0 1 2 3 4 5 6 7) (12 12 12) simpleGrading (1 1 1) );
+          edges ();
+          boundary
+          (
+              outer
+              {
+                  type patch;
+                  faces
+                  (
+                      (0 4 7 3) (2 6 5 1) (1 5 4 0)
+                      (3 7 6 2) (0 3 2 1) (4 5 6 7)
+                  );
+              }
+          );
+          EOF
+
+          cat > system/snappyHexMeshDict <<'EOF'
+          FoamFile { version 2.0; format ascii; class dictionary; object snappyHexMeshDict; }
+          castellatedMesh true;
+          snap true;
+          addLayers false;
+          geometry
+          {
+              wrapped_openfoam.stl
+              {
+                  type triSurfaceMesh;
+                  name body;
+              }
+          }
+          castellatedMeshControls
+          {
+              maxLocalCells 50000;
+              maxGlobalCells 100000;
+              minRefinementCells 0;
+              maxLoadUnbalance 0.10;
+              nCellsBetweenLevels 1;
+              features ();
+              refinementSurfaces
+              {
+                  body
+                  {
+                      level (1 1);
+                  }
+              }
+              resolveFeatureAngle 30;
+              refinementRegions {}
+              locationInMesh (1.5 1.5 1.5);
+              allowFreeStandingZoneFaces true;
+          }
+          snapControls
+          {
+              nSmoothPatch 2;
+              tolerance 2.0;
+              nSolveIter 20;
+              nRelaxIter 3;
+          }
+          addLayersControls {}
+          meshQualityControls
+          {
+              maxNonOrtho 65;
+              maxBoundarySkewness 20;
+              maxInternalSkewness 4;
+              maxConcave 80;
+              minVol 1e-13;
+              minTetQuality -1e30;
+              minArea -1;
+              minTwist 0.02;
+              minDeterminant 0.001;
+              minFaceWeight 0.05;
+              minVolRatio 0.01;
+              minTriangleTwist -1;
+              nSmoothScale 4;
+              errorReduction 0.75;
+          }
+          mergeTolerance 1e-6;
+          EOF
+
+          blockMesh
+          snappyHexMesh -overwrite
+          # 注意：checkMesh 失败时仍返回退出码 0，必须 grep 核验 "Mesh OK." 且无 Failed！
+          checkMesh | tee check_mesh.log
+          grep -q "Mesh OK\." check_mesh.log
+          ! grep -E "Failed [1-9]+ mesh checks" check_mesh.log
+
+  windows-build-and-test:
+    name: Windows MSVC /fp:precise Release + nanobind + Catch2
+    runs-on: windows-latest
+    needs: repo-rules-audit
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python test dependencies
+        run: python -m pip install --upgrade pip numpy pytest nanobind
+
+      - name: Install Eigen3, Embree 4, Catch2 via vcpkg
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install eigen3:x64-windows embree:x64-windows catch2:x64-windows
+
+      - name: Configure, audit, build Release + nanobind & run CTest + pytest
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS_INSTALL=%%i"
+          call "%VS_INSTALL%\VC\Auxiliary\Build\vcvars64.bat"
+          set "VCPKG_ROOT=%VCPKG_INSTALLATION_ROOT%"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ^
+            -DCMAKE_TOOLCHAIN_FILE="%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake" ^
+            -DGEOGRAM_WITH_TETGEN=OFF -DGEOGRAM_WITH_TRIANGLE=OFF -DGEOGRAM_WITH_VORPALINE=OFF ^
+            -DSCW_BUILD_TESTS=ON -DSCW_BUILD_PYTHON=ON -DSCW_BUILD_STEP_TOOL=OFF ^
+            -DPython_EXECUTABLE="%pythonLocation%\python.exe"
+          if errorlevel 1 exit /b 1
+          python "tools/check_repo_rules.py" --strict --build-dir "build"
+          if errorlevel 1 exit /b 1
+          cmake --build build -j
+          if errorlevel 1 exit /b 1
+          set "PATH=%VCPKG_ROOT%\installed\x64-windows\bin;%PATH%"
+          ctest --test-dir build --output-on-failure
+          if errorlevel 1 exit /b 1
+          python -m pytest "tests/python/test_python_api_and_kit.py" -v
