@@ -24,6 +24,7 @@ SKIP_DIRS = {
     "build",
     "artifacts",
     "data",
+    "private_data",
     "tmp",
     "__pycache__",
     ".pytest_cache",
@@ -99,6 +100,7 @@ FORBIDDEN_LICENSE_INCLUDE_PATTERNS = [
 FORBIDDEN_DATA_TOKENS = [
     "all_files_stl",
     "all_files_pjf",
+    "private_data",
     "SimJEB",
     "DrivAerNet++",
     "luminary-shift",

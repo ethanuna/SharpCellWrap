@@ -28,9 +28,10 @@ wheelhouse/
 *.pyd
 *.dylib
 
-# 运行期与实验临时数据（派生网格、大体积输出、任务足迹一律留在仓库外 artifacts/）
+# 运行期与实验临时数据（派生网格、大体积输出、任务足迹一律留在仓库外 artifacts/；单项目私有数据仅限隔离于 private_data/）
 artifacts/
 data/
+private_data/
 tmp/
 *.log
 *.tmp
