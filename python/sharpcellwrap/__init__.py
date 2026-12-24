@@ -54,4 +54,6 @@ except ImportError:
     core = None
     wrap_surface = None
 
-__all__ = ["core", "wrap_surface"]
+from . import gpu_accel
+
+__all__ = ["core", "wrap_surface", "gpu_accel"]

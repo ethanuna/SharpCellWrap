@@ -147,3 +147,26 @@ def test_retention_gate_blocks_hallucination_baffle_and_mass_violation() -> None
     fixed = repair_track_a(case, bad_prop)
     ok_fixed, errs_fixed = retention_gate_track_a(case, fixed)
     assert ok_fixed is True and not errs_fixed
+
+
+def test_adaptive_cutaway_trigger_and_profile_axis() -> None:
+    from sharpcellwrap.som_renderer import select_profile_axis, should_trigger_adaptive_cutaway
+
+    planar_ops = [
+        {"opening_id": "cap_0", "planarity": 1.0, "mean_normal": [-1.0, 0.0, 0.0]},
+        {"opening_id": "cap_1", "planarity": 0.99, "mean_normal": [1.0, 0.0, 0.0]},
+    ]
+    trig0, low0, np0 = should_trigger_adaptive_cutaway(planar_ops, {"cap_0": 0.9, "cap_1": 0.95})
+    assert trig0 is False and not low0 and not np0
+
+    curved_ops = [
+        {"opening_id": "cap_0", "planarity": 1.0, "mean_normal": [-1.0, 0.0, 0.0]},
+        {"opening_id": "cap_1", "planarity": 0.53, "mean_normal": [0.7, 0.0, -0.7]},
+    ]
+    trig1, low1, np1 = should_trigger_adaptive_cutaway(curved_ops, {"cap_0": 1.0, "cap_1": 0.99})
+    assert trig1 is True and np1 == ["cap_1"] and not low1
+    # 所有法向都在 XZ 平面内，自动选定正交侧面 Y 轴（索引 1）
+    assert select_profile_axis(curved_ops) == 1
+
+    occluded_trig, low2, _ = should_trigger_adaptive_cutaway(planar_ops, {"cap_0": 1.0, "cap_1": 0.12})
+    assert occluded_trig is True and low2 == ["cap_1"]

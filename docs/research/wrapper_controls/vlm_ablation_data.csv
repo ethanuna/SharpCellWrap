@@ -1,0 +1,15 @@
+model_tier,license,deployment,arm,json_order,zero_llm_cases,vlm_calls,gate_caps_ok,caps_total,exact_cases,total_cases,gate_repairs,silent_violations
+heuristic_0llm,MIT,CPU_0LLM,heuristic_only,na,10,0,14,30,5,10,0,4
+fastpath_0llm_gate,MIT,CPU_0LLM,fastpath_gate,na,10,0,24,30,7,10,0,0
+qwen35_4b_nf4,Apache-2.0,RTX4060Ti_3.1GiB,text_only,verdict_first,5,5,19,30,6,10,1,0
+qwen35_4b_nf4,Apache-2.0,RTX4060Ti_3.1GiB,adaptive_6view,verdict_first,5,5,19,30,7,10,2,0
+qwen35_4b_nf4,Apache-2.0,RTX4060Ti_3.1GiB,text_only,evidence_first,5,5,24,30,8,10,2,0
+qwen35_4b_nf4,Apache-2.0,RTX4060Ti_3.1GiB,4view_ext,evidence_first,5,5,24,30,8,10,1,0
+qwen35_4b_nf4,Apache-2.0,RTX4060Ti_3.1GiB,adaptive_6view,evidence_first,5,5,22,30,7,10,1,0
+qwen35_9b_nf4,Apache-2.0,RTX4060Ti_7.4GiB,text_only,evidence_first,5,5,25,30,8,10,0,0
+qwen35_9b_nf4,Apache-2.0,RTX4060Ti_7.4GiB,4view_ext,evidence_first,5,5,23,30,8,10,1,0
+qwen35_9b_nf4,Apache-2.0,RTX4060Ti_7.4GiB,adaptive_6view,evidence_first,5,5,24,30,8,10,1,0
+qwen35_27b_nf4,Apache-2.0,Colab_A100_40GB_NF4,text_only,evidence_first,5,5,27,30,8,10,0,0
+qwen35_27b_nf4,Apache-2.0,Colab_A100_40GB_NF4,4view_ext,evidence_first,5,5,24,30,8,10,1,0
+qwen35_27b_nf4,Apache-2.0,Colab_A100_40GB_NF4,adaptive_6view,evidence_first,5,5,26,30,8,10,1,0
+frontier_closed_ref,Closed_API,Cloud_Text,text_only,evidence_first,5,5,29,30,9,10,1,0

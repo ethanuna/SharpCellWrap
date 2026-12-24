@@ -1,0 +1,5 @@
+arm_id,arm_label,warp_sdf_flip_pct_mean,p_rel_l2_pct_mean,p_rel_l2_pct_std,wss_rel_l2_pct_mean,fx_rel_err_pct_mean,fx_r2_mean
+arm0_clean_cfd,洁净全对称闭合CFD真值,0.000,13.466,0.316,16.392,9.093,0.9660
+arm1_dirty_mesh,工业脏网格(破洞+20%翻转+自交+挡板),6.364,75.528,3.521,52.661,41.724,0.3715
+arm2_smooth_wrap,水密平滑钝化包壳(无锐边保持),0.206,24.436,0.928,23.153,11.234,0.9349
+arm3_sharpcellwrap,SharpCellWrap保锐边水密包裹,0.097,15.336,0.253,17.234,14.766,0.9487

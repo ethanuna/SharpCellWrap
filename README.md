@@ -11,6 +11,7 @@ SharpCellWrap 是一个基于纯 MIT/BSD/Apache-2.0（文件隔离 MPL-2.0）依
 | 特征与狭长面润饰 | 锁定尖锐 CAD 折边与 `patch_id` 边界，执行翻转、半边塌缩、钝角针面分裂与切向平滑，带 float32 自交原子回滚 | 受 float32 量化精度下限约束，不移动已锁定尖锐边界端点 |
 | 物理 AI 与 CFD 出口 | 直接导出 PhysicsNeMo `.vtp`、OpenFOAM 多 solid 命名 ASCII STL、`.fids` 与 `caps.json` 诊断清单 | 核心库零 GPL/AGPL/LGPL/Non-Commercial 依赖；可选 STEP 离散通过独立进程动态链接 OCCT 隔离执行 |
 | 零拷贝 Python 绑定 | 通过纯 BSD-3 `nanobind` 提供内存内零拷贝 NumPy 表面包裹与结构化诊断接口 | Windows 下需使用 `Release` 或 `RelWithDebInfo` 构建扩展 |
+| 可选 GPU 查询与视觉门控 | 提供纯 Apache-2.0 NVIDIA Warp 可选 GPU 批量绕数/射线/边界投影与 SDF 翻转审计（`sharpcellwrap.gpu_accel`，无 GPU 自动回退 CPU），以及自适应剖切多视角 SoM 与 4 层留存门控 | 核心 C++ 引擎保持纯 CPU 零 CUDA 编译依赖，免费 CPU CI 全绿 |
 
 ## 接入方式
 
