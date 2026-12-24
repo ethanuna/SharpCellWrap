@@ -5,6 +5,7 @@
 2. 图示与视觉证据规范（仅存 assets/、纯 ASCII snake_case、禁日期/版本词、体积上限 1500 KB、零孤立图、零断链）
 3. C++ 源码与头文件规范（UTF-8 无 BOM、首行 /// @brief、公开头零三方/平台依赖、公开头保护宏、核心代码禁 stdout/stderr）
 4. 许可证与数据安全红线（严禁 GPL/AGPL/LGPL/NC 依赖、严禁私有数据集路径或禁用公开集、可选检查 CMakeCache.txt）
+5. Git 提交规范（`<type>(<scope>): <中文摘要>`、7 类白名单、汉字数 1 至 30、末尾不加句号）
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 import re
+import subprocess
 import sys
 from urllib.parse import unquote
 
@@ -111,6 +113,13 @@ FORBIDDEN_CMAKE_FLAGS = [
     "GEOGRAM_WITH_TRIANGLE:BOOL=ON",
     "GEOGRAM_WITH_VORPALINE:BOOL=ON",
 ]
+
+# Git 中文常规提交规范正则（见 docs/common/代码与命名规范.md）
+COMMIT_SUBJECT_RE = re.compile(
+    r"^(feat|fix|perf|refactor|docs|test|chore)\(([a-z0-9][a-z0-9._/-]*)\): (.+)$"
+)
+HAN_CHAR_RE = re.compile(r"[\u4e00-\u9fff]")
+MAX_COMMIT_HAN_CHARS = 30
 
 
 @dataclass
@@ -357,20 +366,70 @@ def check_cpp_and_licenses(issues: list[Issue], build_dir: Path | None) -> None:
                     issues.append(Issue("license", str(cache_file), 1, f"构建缓存命中禁止启用的 Geogram 选项: {bad_flag}"))
 
 
+def validate_commit_subject(subject: str) -> list[str]:
+    """按 docs/common/代码与命名规范.md 校验单条 Git 提交首行，返回违例说明列表。"""
+    s = subject.strip()
+    if not s:
+        return ["提交首行不能为空"]
+    if s.startswith(("Merge pull request ", "Merge branch ", "Revert \"")):
+        return []
+    m = COMMIT_SUBJECT_RE.match(s)
+    if not m:
+        return [
+            f"提交首行不符合 `<type>(<scope>): <中文摘要>`（type 仅允许 feat/fix/perf/refactor/docs/test/chore，scope 须小写）: {s}"
+        ]
+    summary = m.group(3).strip()
+    errs: list[str] = []
+    han_count = len(HAN_CHAR_RE.findall(summary))
+    if han_count == 0:
+        errs.append(f"提交摘要必须使用中文描述（当前不含汉字）: {s}")
+    elif han_count > MAX_COMMIT_HAN_CHARS:
+        errs.append(f"提交摘要超过 {MAX_COMMIT_HAN_CHARS} 个汉字（当前 {han_count} 个）: {s}")
+    if summary.endswith(("。", ".")):
+        errs.append(f"提交摘要末尾禁止添加句号: {s}")
+    return errs
+
+
+def check_git_commits(issues: list[Issue], commit_range: str | None) -> None:
+    """校验指定 Git 提交范围（默认检查 HEAD）的首行是否符合中文常规提交规范。"""
+    if not (REPO_ROOT / ".git").exists():
+        return
+    rev = commit_range or "HEAD"
+    cmd = ["git", "-C", str(REPO_ROOT), "log", "--format=%h\x1f%s"]
+    if ".." in rev:
+        cmd.append(rev)
+    else:
+        cmd.extend(["-n", "1", rev])
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if proc.returncode != 0:
+        issues.append(Issue("git", ".git", 1, f"无法读取 Git 提交范围 `{rev}`: {proc.stderr.strip()}"))
+        return
+    for line in proc.stdout.splitlines():
+        if "\x1f" not in line:
+            continue
+        sha, subject = line.split("\x1f", 1)
+        for err in validate_commit_subject(subject):
+            issues.append(Issue("git", f"commit:{sha}", 1, err))
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if hasattr(sys.stderr, "reconfigure"):
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="SharpCellWrap 仓库规范、图示与许可证统一门禁")
+    parser = argparse.ArgumentParser(description="SharpCellWrap 仓库规范、图示、提交与许可证统一门禁")
     parser.add_argument("--strict", action="store_true", help="开启全部严格校验并在任一违例时返回非零退出码")
     parser.add_argument("--build-dir", type=Path, default=None, help="可选构建目录，附加审计 CMakeCache.txt")
+    parser.add_argument("--commit-range", type=str, default=None, help="校验指定 Git 提交范围（如 HEAD 或 81402aa..HEAD）")
+    parser.add_argument("--skip-commit-check", action="store_true", help="跳过 Git 提交首行规范校验")
     args = parser.parse_args()
 
     issues: list[Issue] = []
     ref_images = check_markdown_files(issues)
     check_images(ref_images, issues)
     check_cpp_and_licenses(issues, args.build_dir)
+    if not args.skip_commit_check and (args.commit_range is not None or args.strict):
+        check_git_commits(issues, args.commit_range)
 
     if issues:
         for it in issues:
@@ -378,7 +437,7 @@ def main() -> int:
         print(f"FAILED: 共发现 {len(issues)} 处规范或合规违例。")
         return 1 if args.strict else 0
 
-    print("PASS: 文档、图示、代码结构、公开头纯净度、数据安全与许可证审计全部 0 违例。")
+    print("PASS: 文档、图示、代码结构、公开头纯净度、数据安全、Git 提交与许可证审计全部 0 违例。")
     return 0
 
 

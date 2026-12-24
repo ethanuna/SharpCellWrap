@@ -12,11 +12,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run strict repository rules & license audit
-        run: python3 "tools/check_repo_rules.py" --strict
+      - name: Run strict repository rules, commit message & license audit
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            COMMIT_RANGE="origin/${{ github.base_ref }}..HEAD"
+          else
+            BEFORE="${{ github.event.before }}"
+            if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null && git merge-base --is-ancestor "$BEFORE" HEAD; then
+              COMMIT_RANGE="${BEFORE}..HEAD"
+            elif git cat-file -e "81402aa^{commit}" 2>/dev/null && git merge-base --is-ancestor "81402aa" HEAD; then
+              COMMIT_RANGE="81402aa..HEAD"
+            else
+              COMMIT_RANGE="HEAD"
+            fi
+          fi
+          echo "Auditing commit range: $COMMIT_RANGE"
+          python3 "tools/check_repo_rules.py" --strict --commit-range "$COMMIT_RANGE"
 
   linux-build-and-test:
     name: Linux GCC Release + nanobind + Catch2 + OpenFOAM Artifact
@@ -51,8 +68,8 @@ jobs:
       - name: Run CTest (Catch2 + CLI --selftest)
         run: ctest --test-dir build --output-on-failure
 
-      - name: Run Python nanobind & Retention Gate tests
-        run: python3 -m pytest "tests/python/test_python_api_and_kit.py" -v
+      - name: Run Python nanobind, Retention Gate & GPU fallback tests
+        run: python3 -m pytest "tests/python" -v
 
       - name: Generate wrapped multi-solid OpenFOAM STL & VTP smoke artifact
         run: |
@@ -330,4 +347,4 @@ jobs:
           set "PATH=C:\deps\embree\bin;%VCPKG_ROOT%\installed\x64-windows\bin;%PATH%"
           ctest --test-dir build --output-on-failure
           if errorlevel 1 exit /b 1
-          python -m pytest "tests/python/test_python_api_and_kit.py" -v
+          python -m pytest "tests/python" -v
